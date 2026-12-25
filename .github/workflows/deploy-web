@@ -1,1 +1,60 @@
+name: Deploy web
 
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Create web folder
+        run: flutter create --platforms=web --project-name tamimi_parts .
+
+      - name: Web name and icons
+        run: |
+          sed -i 's/tamimi_parts/التميمي لقطع السيارات الفرنسية/g' web/index.html web/manifest.json
+          sed -i 's/A new Flutter project./قطع بيجو وستروين، جديد ومستعمل/g' web/index.html web/manifest.json
+          sed -i 's/#0175C2/#1F35B8/g' web/manifest.json
+          cp assets/icon.png web/favicon.png
+          for f in Icon-192 Icon-512 Icon-maskable-192 Icon-maskable-512; do cp assets/icon.png "web/icons/$f.png"; done
+
+      - name: Get packages
+        run: flutter pub get
+
+      - name: Build web
+        run: flutter build web --release --base-href "/${{ github.event.repository.name }}/"
+
+      - name: Page fallback
+        run: cp build/web/index.html build/web/404.html
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
