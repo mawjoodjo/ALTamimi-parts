@@ -1,0 +1,25 @@
+workflows:
+  android-apk:
+    name: Tamimi Parts - Android APK
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      flutter: stable
+    scripts:
+      - name: Generate Android project files
+        script: |
+          flutter create --platforms=android --org com.tamimiparts --project-name tamimi_parts .
+      - name: Arabic app name
+        script: |
+          sed -i '' 's/android:label="tamimi_parts"/android:label="التميمي"/' android/app/src/main/AndroidManifest.xml
+      - name: Get packages
+        script: |
+          flutter pub get
+      - name: App icon
+        script: |
+          dart run flutter_launcher_icons
+      - name: Build APK
+        script: |
+          flutter build apk --release
+    artifacts:
+      - build/app/outputs/flutter-apk/*.apk
